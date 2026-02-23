@@ -1,0 +1,10 @@
+services:
+  netmvctodo:
+    image: netmvctodo
+    build:
+      context: .
+      dockerfile: netMvcTodo/Dockerfile
+    ports:
+      - "8080:8080"
+    environment:
+      - ASPNETCORE_URLS=http://+:8080

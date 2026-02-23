@@ -1,0 +1,124 @@
+@model List<netMvcTodo.Models.TodoItem>
+@{
+    ViewData["Title"] = "Todo List";
+    var filter = ViewBag.Filter as string ?? "all";
+    int total = ViewBag.TotalCount;
+    int active = ViewBag.ActiveCount;
+    int completed = ViewBag.CompletedCount;
+}
+
+<div class="todo-wrapper">
+    <div class="todo-header">
+        <h1 class="todo-title">
+            <span class="todo-icon">✓</span> Todo List
+        </h1>
+        <div class="todo-stats">
+            <span class="stat-badge stat-total">@total Toplam</span>
+            <span class="stat-badge stat-active">@active Aktif</span>
+            <span class="stat-badge stat-done">@completed Tamamlandı</span>
+        </div>
+    </div>
+
+    <div class="todo-card">
+        <form asp-action="Create" asp-controller="Todo" method="post" class="todo-form">
+            <input type="hidden" name="filter" value="@filter" />
+            <div class="input-group">
+                <input type="text"
+                       name="title"
+                       class="form-control todo-input"
+                       placeholder="Yeni görev ekle..."
+                       autocomplete="off"
+                       maxlength="200"
+                       required />
+                <button type="submit" class="btn btn-add">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" viewBox="0 0 16 16">
+                        <path d="M8 4a.5.5 0 0 1 .5.5v3h3a.5.5 0 0 1 0 1h-3v3a.5.5 0 0 1-1 0v-3h-3a.5.5 0 0 1 0-1h3v-3A.5.5 0 0 1 8 4z"/>
+                    </svg>
+                    Ekle
+                </button>
+            </div>
+        </form>
+
+        <div class="todo-filters">
+            <a asp-action="Index" asp-route-filter="all"
+               class="filter-btn @(filter == "all" ? "active" : "")">Tümü (@total)</a>
+            <a asp-action="Index" asp-route-filter="active"
+               class="filter-btn @(filter == "active" ? "active" : "")">Aktif (@active)</a>
+            <a asp-action="Index" asp-route-filter="completed"
+               class="filter-btn @(filter == "completed" ? "active" : "")">Tamamlananlar (@completed)</a>
+        </div>
+
+        @if (Model.Count == 0)
+        {
+            <div class="todo-empty">
+                <div class="empty-icon">📋</div>
+                <p>
+                    @if (filter == "all")
+                    {
+                        <span>Henüz görev yok. Hemen bir görev ekle!</span>
+                    }
+                    else if (filter == "active")
+                    {
+                        <span>Aktif görev bulunmuyor.</span>
+                    }
+                    else
+                    {
+                        <span>Tamamlanmış görev yok.</span>
+                    }
+                </p>
+            </div>
+        }
+        else
+        {
+            <ul class="todo-list">
+                @foreach (var item in Model)
+                {
+                    <li class="todo-item @(item.IsCompleted ? "completed" : "")">
+                        <form asp-action="Toggle" asp-controller="Todo" method="post" class="d-inline">
+                            <input type="hidden" name="id" value="@item.Id" />
+                            <input type="hidden" name="filter" value="@filter" />
+                            <button type="submit" class="todo-check @(item.IsCompleted ? "checked" : "")">
+                                @if (item.IsCompleted)
+                                {
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 16 16">
+                                        <path d="M13.854 3.646a.5.5 0 0 1 0 .708l-7 7a.5.5 0 0 1-.708 0l-3.5-3.5a.5.5 0 1 1 .708-.708L6.5 10.293l6.646-6.647a.5.5 0 0 1 .708 0z"/>
+                                    </svg>
+                                }
+                            </button>
+                        </form>
+
+                        <span class="todo-text">@item.Title</span>
+                        <span class="todo-date">@item.CreatedAt.ToString("HH:mm")</span>
+
+                        <form asp-action="Delete" asp-controller="Todo" method="post" class="d-inline ms-auto">
+                            <input type="hidden" name="id" value="@item.Id" />
+                            <input type="hidden" name="filter" value="@filter" />
+                            <button type="submit" class="todo-delete" title="Sil">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 16 16">
+                                    <path d="M5.5 5.5A.5.5 0 0 1 6 6v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5zm2.5 0a.5.5 0 0 1 .5.5v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5zm3 .5a.5.5 0 0 0-1 0v6a.5.5 0 0 0 1 0V6z"/>
+                                    <path fill-rule="evenodd" d="M14.5 3a1 1 0 0 1-1 1H13v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4h-.5a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1H6a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1h3.5a1 1 0 0 1 1 1v1zM4.118 4 4 4.059V13a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V4.059L11.882 4H4.118zM2.5 3V2h11v1h-11z"/>
+                                </svg>
+                            </button>
+                        </form>
+                    </li>
+                }
+            </ul>
+
+            @if (completed > 0)
+            {
+                <div class="todo-footer">
+                    <form asp-action="ClearCompleted" asp-controller="Todo" method="post">
+                        <input type="hidden" name="filter" value="@filter" />
+                        <button type="submit" class="btn-clear">
+                            Tamamlananları temizle (@completed)
+                        </button>
+                    </form>
+                </div>
+            }
+        }
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/todo.js" asp-append-version="true"></script>
+}
